@@ -2,11 +2,12 @@
 
 A small demo web app to see (and hear) how Sarvam AI behaves in Bengali.
 
-- **Text → Speech:** type Bengali text, Bulbul v3 (speaker `shubh`) speaks it back.
+- **Text → Speech:** type Bengali text, Bulbul v3 (speaker `rehan` — Sarvam's recommended male voice for Bengali) speaks it back.
 - **Speech → Text:** upload or record a short Bengali voice clip, Saaras v4 writes the transcript.
 - **Voice echo:** speak in Bengali, see the transcript, then hear the same text spoken back.
+- **West Bengal test:** a table of West Bengal vs Bangladeshi words (জল/পানি, স্নান/গোসল, নুন/লবণ, বাড়ি/বাসা, লঙ্কা/মরিচ, ভাত খেয়েছি/খাইছি…) — hear each West Bengal word, then record yourself saying it and hear it repeated back in Bengali.
 
-Language is always `bn-IN` (West Bengal Bengali).
+Language is always `bn-IN` (Indian Bengali — West Bengal style). Sarvam has no separate West Bengal dialect switch; `bn-IN` is the Indian Bengali model, and the voice is set to `rehan` (change with the `TTS_SPEAKER` env var).
 
 ## How to run
 

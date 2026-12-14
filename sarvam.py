@@ -13,6 +13,10 @@ import uuid
 
 API_BASE = os.environ.get("SARVAM_API_BASE", "https://api.sarvam.ai")
 LANGUAGE = "bn-IN"
+# West Bengal Bengali: Sarvam has no separate West Bengal dialect setting —
+# bn-IN is the Indian Bengali model. For Bengali, Sarvam's own docs recommend
+# speaker "rehan" (male) / "roopa", "suhani" (female). Configurable via env.
+SPEAKER = os.environ.get("TTS_SPEAKER", "rehan")
 
 
 class SarvamError(RuntimeError):
@@ -45,7 +49,7 @@ def synthesize(text, api_key):
         "text": text,
         "target_language_code": LANGUAGE,
         "model": "bulbul:v3",
-        "speaker": "shubh",
+        "speaker": SPEAKER,
     }, api_key)
     audios = data.get("audios") or []
     if not audios:

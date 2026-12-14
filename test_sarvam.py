@@ -36,7 +36,7 @@ def test_synthesize_returns_wav_bytes():
     body = json.loads(req.data.decode("utf-8"))
     assert body["target_language_code"] == "bn-IN"
     assert body["model"] == "bulbul:v3"
-    assert body["speaker"] == "shubh"
+    assert body["speaker"] == "rehan"  # Sarvam's recommended male voice for Bengali
 
 
 def test_synthesize_empty_text_raises():

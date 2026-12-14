@@ -18,11 +18,11 @@
 </head>
 <body>
 <h1>🎙️ বাংলা ভয়েস ডেমো — Sarvam AI</h1>
-<p>Saaras v4 (বাংলা শোনা) + Bulbul v3 (বাংলা বলা), ভাষা: bn-IN।</p>
+<p>পশ্চিমবঙ্গের বাংলা (bn-IN) — Saaras v4 (বাংলা শোনা) + Bulbul v3 (বাংলা বলা, কণ্ঠ: rehan)।</p>
 
 <section>
   <h2>১. লেখা → কথা (Text to Speech)</h2>
-  <textarea id="ttsText">নমস্কার, আমি ভালো আছি। আপনি কেমন আছেন?</textarea><br>
+  <textarea id="ttsText">নমস্কার, আমি ভালো আছি। আপনি কেমন আছেন? এক গ্লাস জল দিন।</textarea><br>
   <button onclick="doTTS()">🔊 শুনুন</button>
   <audio id="ttsAudio" controls style="display:none"></audio>
   <div id="ttsErr" class="out err" style="display:none"></div>
@@ -48,8 +48,68 @@
   <div id="echoErr" class="out err" style="display:none"></div>
 </section>
 
+<section>
+  <h2>৪. পরীক্ষা — পশ্চিমবঙ্গ বনাম বাংলাদেশি শব্দ</h2>
+  <p>নিচের পশ্চিমবঙ্গের শব্দগুলো বলুন — অ্যাপ শুনে লেখাটা দেখাবে, তারপর সেই লেখাটাই বাংলায় বলে শোনাবে। "🔊 শুনুন" চাপলে পশ্চিমবঙ্গের উচ্চারণটা শুনতে পাবেন।</p>
+  <table style="width:100%; border-collapse: collapse; margin: 0.5rem 0;">
+    <tr><th style="text-align:left; border-bottom:1px solid #ccc; padding:4px;">পশ্চিমবঙ্গ</th><th style="text-align:left; border-bottom:1px solid #ccc; padding:4px;">বাংলাদেশি</th><th style="border-bottom:1px solid #ccc;"></th></tr>
+    <tr><td style="padding:4px;">জল</td><td style="padding:4px;">পানি</td><td><button onclick="sayWord('জল')">🔊 শুনুন</button></td></tr>
+    <tr><td style="padding:4px;">স্নান</td><td style="padding:4px;">গোসল</td><td><button onclick="sayWord('স্নান')">🔊 শুনুন</button></td></tr>
+    <tr><td style="padding:4px;">নুন</td><td style="padding:4px;">লবণ</td><td><button onclick="sayWord('নুন')">🔊 শুনুন</button></td></tr>
+    <tr><td style="padding:4px;">বাড়ি</td><td style="padding:4px;">বাসা</td><td><button onclick="sayWord('বাড়ি')">🔊 শুনুন</button></td></tr>
+    <tr><td style="padding:4px;">লঙ্কা</td><td style="padding:4px;">মরিচ</td><td><button onclick="sayWord('লঙ্কা')">🔊 শুনুন</button></td></tr>
+    <tr><td style="padding:4px;">ভাত খেয়েছি</td><td style="padding:4px;">ভাত খাইছি</td><td><button onclick="sayWord('ভাত খেয়েছি')">🔊 শুনুন</button></td></tr>
+    <tr><td style="padding:4px;">আমি যাচ্ছি</td><td style="padding:4px;">আমি যাইতেছি</td><td><button onclick="sayWord('আমি যাচ্ছি')">🔊 শুনুন</button></td></tr>
+    <tr><td style="padding:4px;">এক গ্লাস জল দিন</td><td style="padding:4px;">এক গ্লাস পানি দিন</td><td><button onclick="sayWord('এক গ্লাস জল দিন')">🔊 শুনুন</button></td></tr>
+  </table>
+  <p>এবার আপনি বলুন — রেকর্ড করুন, অ্যাপ শুনে সেটাই বাংলায় ফিরিয়ে বলবে:</p>
+  <button id="testRecBtn" onclick="toggleTestRec()">⏺️ রেকর্ড করুন</button>
+  <button onclick="doTestEcho()">🔁 শুনে ফিরিয়ে বলুন</button>
+  <div id="testOut" class="out" style="display:none"></div>
+  <audio id="testAudio" controls style="display:none"></audio>
+  <div id="testErr" class="out err" style="display:none"></div>
+</section>
+
 <script>
-async function doTTS() {
+async function sayWord(word) {
+  document.getElementById('ttsText').value = word;
+  await doTTS();
+}
+
+let testRecorder = null, testChunks = [], testBlob = null;
+async function toggleTestRec() {
+  const btn = document.getElementById('testRecBtn');
+  if (testRecorder && testRecorder.state === 'recording') {
+    testRecorder.stop(); btn.textContent = '⏺️ রেকর্ড করুন'; return;
+  }
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  testChunks = [];
+  testRecorder = new MediaRecorder(stream);
+  testRecorder.ondataavailable = e => testChunks.push(e.data);
+  testRecorder.onstop = () => {
+    testBlob = new Blob(testChunks, { type: testRecorder.mimeType });
+    stream.getTracks().forEach(t => t.stop());
+    const out = document.getElementById('testOut');
+    out.textContent = 'রেকর্ড হয়েছে (' + Math.round(testBlob.size / 1024) + ' KB)। এবার "🔁 শুনে ফিরিয়ে বলুন" চাপুন।';
+    out.style.display = 'block';
+  };
+  testRecorder.start();
+  btn.textContent = '⏹️ থামান';
+}
+
+async function doTestEcho() {
+  const err = document.getElementById('testErr'); err.style.display = 'none';
+  const out = document.getElementById('testOut'); const audio = document.getElementById('testAudio');
+  if (!testBlob) { err.textContent = 'আগে রেকর্ড করুন।'; err.style.display = 'block'; return; }
+  const file = new File([testBlob], 'test.webm', { type: testBlob.type });
+  out.textContent = 'শুনছি…'; out.style.display = 'block';
+  const r = await uploadTo('/api/echo', file);
+  if (!r.ok) { err.textContent = r.body.error; err.style.display = 'block'; out.style.display = 'none'; return; }
+  out.textContent = 'আপনি বললেন: ' + r.body.transcript;
+  audio.src = 'data:audio/wav;base64,' + r.body.audio_base64;
+  audio.style.display = 'block'; audio.play();
+}
+</script>
   const text = document.getElementById('ttsText').value;
   const err = document.getElementById('ttsErr'); err.style.display = 'none';
   const audio = document.getElementById('ttsAudio');
