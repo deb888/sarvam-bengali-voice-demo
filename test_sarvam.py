@@ -36,7 +36,7 @@ def test_synthesize_returns_wav_bytes():
     body = json.loads(req.data.decode("utf-8"))
     assert body["target_language_code"] == "bn-IN"
     assert body["model"] == "bulbul:v4-flash"
-    assert body["speaker"] == "arnab_bn_conversation"  # Bengali-native v4 voice
+    assert body["speaker"] == "roopa_bn_conversational"  # female conversational, shuddho Kolkata default
 
 
 def test_synthesize_explicit_v3_speaker():
@@ -61,6 +61,7 @@ def test_synthesize_wrong_model_speaker_raises():
 
 
 def test_voices_cover_both_models():
+    assert "soham" in [s for s, _ in sarvam.VOICES["bulbul:v3"]]
     assert "arnab_bn_conversation" in [s for s, _ in sarvam.VOICES["bulbul:v4-flash"]]
     assert "roopa_bn_conversational" in [s for s, _ in sarvam.VOICES["bulbul:v4-flash"]]
     assert "rehan" in [s for s, _ in sarvam.VOICES["bulbul:v3"]]

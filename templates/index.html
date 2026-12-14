@@ -19,14 +19,14 @@
 </head>
 <body>
 <h1>🎙️ বাংলা ভয়েস ডেমো — Sarvam AI</h1>
-<p>পশ্চিমবঙ্গের বাংলা (bn-IN) — Saaras v4 (বাংলা শোনা) + Bulbul v4 Flash (বাংলা বলা, কণ্ঠ: Arnab — Bengali conversation)।</p>
+<p>পশ্চিমবঙ্গের বাংলা (bn-IN) — Saaras v4 (বাংলা শোনা) + Bulbul v4 Flash (বাংলা বলা, কণ্ঠ: Roopa — Bengali conversational, শুদ্ধ কলকাতা বাংলা)।</p>
 
 <section>
   <h2>১. লেখা → কথা (Text to Speech)</h2>
   <label for="voiceSel">কণ্ঠ (voice):</label>
   <select id="voiceSel"></select>
   <p style="margin:0.2rem 0; font-size:0.9rem;">এক একটা কণ্ঠ শুনে দেখুন — যেটা পশ্চিমবঙ্গের মতো শোনায়, সেটাই বেছে নিন।</p>
-  <textarea id="ttsText">নমস্কার, আমি ভালো আছি। তুমি কেমন আছো? এক গ্লাস জল দাও তো।</textarea><br>
+  <textarea id="ttsText">নমস্কার, আমি ভালো আছি। আপনি কেমন আছেন?</textarea><br>
   <button onclick="doTTS()">🔊 শুনুন</button>
   <audio id="ttsAudio" controls style="display:none"></audio>
   <div id="ttsErr" class="out err" style="display:none"></div>
@@ -89,8 +89,8 @@ async function loadVoices() {
     });
   } catch (e) {
     const opt = document.createElement('option');
-    opt.value = 'bulbul:v4-flash|arnab_bn_conversation';
-    opt.textContent = 'Arnab — Bengali kothabarta (male)';
+    opt.value = 'bulbul:v4-flash|roopa_bn_conversational';
+    opt.textContent = 'Roopa — Bengali kothabarta, shuddho Kolkata (female)';
     sel.appendChild(opt);
   }
 }

@@ -14,33 +14,45 @@ import uuid
 API_BASE = os.environ.get("SARVAM_API_BASE", "https://api.sarvam.ai")
 LANGUAGE = "bn-IN"
 
-# West Bengal Bengali configuration.
+# West Bengal Bengali configuration — shuddho Kolkata (standard Kolkata) voice.
 #
 # Sarvam has no separate West Bengal dialect switch — bn-IN is the Indian
-# Bengali model. What changes the sound is the voice:
+# Bengali model, and Sarvam publishes NO dialect/region label for any
+# speaker. What changes the sound is the voice, chosen by speaker character:
 #
-# - Bulbul v4 Flash is Sarvam's newer model (recommended for new work) with
-#   Bengali-native personas. Default: "arnab_bn_conversation" — a Bengali
-#   conversational male voice.
-# - Bulbul v3 keeps the named speakers; Sarvam recommends "rehan" (male) and
-#   "roopa"/"suhani" (female) for Bengali. "rehan" is youthful/energetic
-#   (Sarvam calls it an influencer voice), which can sound odd for everyday
-#   Bengali — "soham" is the balanced, natural male alternative.
+# - Default is now FEMALE, per the user: "roopa_bn_conversational"
+#   (Bulbul v4 Flash) — Sarvam's Bengali female conversational persona.
+#   "Conversational" is the natural everyday-speech style, the closest to
+#   how educated Kolkata people speak daily. v4 is also the current model
+#   (v3 is end of life on Voice Agents).
+# - The male v4 persona "arnab_bn_conversation" is Sarvam's default bn-IN
+#   persona, but the user hears a Murshidabadi tone in it. Roopa is the
+#   same v4 conversational family, so if the tone issue is in the v4
+#   conversational style itself rather than the speaker, she may sound
+#   similar — the v3 voices (roopa "Gentle & Soothing", suhani "pleasant",
+#   soham "Natural Narrator") stay one tap away in the picker for
+#   comparison. "rehan" is Sarvam's recommended Bengali male but a
+#   youthful/energetic influencer voice.
+#
+# Note: Bulbul v3 reached end of life on Sarvam Voice Agents (30 Nov 2026),
+# but the v3 REST text-to-speech endpoint still works — verified live
+# 2026-12-14. If v3 REST ever stops, the v3 voices will fail and only the
+# v4 personas will remain.
 #
 # Defaults are overridable with env vars; the web page also lets the user
 # pick any voice below, so he can hear each one and choose.
 DEFAULT_MODEL = os.environ.get("TTS_MODEL", "bulbul:v4-flash")
-DEFAULT_SPEAKER = os.environ.get("TTS_SPEAKER", "arnab_bn_conversation")
+DEFAULT_SPEAKER = os.environ.get("TTS_SPEAKER", "roopa_bn_conversational")
 
 # model -> [(speaker id, label shown on the page), ...]
 VOICES = {
     "bulbul:v4-flash": [
+        ("roopa_bn_conversational", "Roopa — Bengali kothabarta, shuddho Kolkata (female)"),
         ("arnab_bn_conversation", "Arnab — Bengali kothabarta (male)"),
-        ("roopa_bn_conversational", "Roopa — Bengali kothabarta (female)"),
     ],
     "bulbul:v3": [
+        ("soham", "Soham — Natural Narrator, shuddho Kolkata (male, v3)"),
         ("rehan", "Rehan — Sarvam-er Bengali male (v3)"),
-        ("soham", "Soham — balanced, natural (male, v3)"),
         ("roopa", "Roopa — gentle (female, v3)"),
         ("suhani", "Suhani — pleasant (female, v3)"),
         ("shubh", "Shubh — default (male, v3)"),

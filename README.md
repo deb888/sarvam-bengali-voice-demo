@@ -2,12 +2,12 @@
 
 A small demo web app to see (and hear) how Sarvam AI behaves in Bengali.
 
-- **Text → Speech:** type Bengali text, Bulbul v4 Flash (voice `arnab_bn_conversation` — a Bengali-native conversational male voice) speaks it back. A voice picker on the page lets you try every Bengali voice: v4 `arnab_bn_conversation` / `roopa_bn_conversational`, and v3 `rehan` (Sarvam's recommended Bengali male), `soham`, `roopa`, `suhani`, `shubh`.
+- **Text → Speech:** type Bengali text, Bulbul v4 Flash (voice `roopa_bn_conversational` — Sarvam's Bengali female conversational persona, chosen for shuddho Kolkata Bengali) speaks it back. A voice picker on the page lets you try every Bengali voice: v4 `roopa_bn_conversational` (default) / `arnab_bn_conversation`, and v3 `soham` (Natural Narrator), `rehan` (Sarvam's recommended Bengali male), `roopa`, `suhani`, `shubh`.
 - **Speech → Text:** upload or record a short Bengali voice clip, Saaras v4 writes the transcript.
 - **Voice echo:** speak in Bengali, see the transcript, then hear the same text spoken back.
 - **West Bengal test:** a table of West Bengal vs Bangladeshi words (জল/পানি, স্নান/গোসল, নুন/লবণ, বাড়ি/বাসা, লঙ্কা/মরিচ, ভাত খেয়েছি/খাইছি…) — hear each West Bengal word, then record yourself saying it and hear it repeated back in Bengali.
 
-Language is always `bn-IN` (Indian Bengali — West Bengal style). Sarvam has no separate West Bengal dialect switch; `bn-IN` is the Indian Bengali model. The default voice is Bulbul v4 Flash `arnab_bn_conversation` (Bengali-native, conversational). The old default was Bulbul v3 `rehan` — Sarvam's recommended Bengali male, but it is a youthful/energetic "influencer" voice, which can sound odd for everyday Bengali. Change the server default with the `TTS_MODEL` / `TTS_SPEAKER` env vars, or pick a voice on the page.
+Language is always `bn-IN` (Indian Bengali — West Bengal style). Sarvam has no separate West Bengal dialect switch; `bn-IN` is the Indian Bengali model, and Sarvam publishes no dialect/region label for any speaker. The default voice is Bulbul v4 Flash `roopa_bn_conversational` (Sarvam's Bengali female conversational persona, chosen for shuddho Kolkata Bengali — the user finds a female voice best). Earlier defaults: Bulbul v3 `soham` ("Natural Narrator", the most neutral male voice) and Bulbul v4 Flash `arnab_bn_conversation` (Sarvam's default Bengali persona, but the user hears a Murshidabadi tone in it), and Bulbul v3 `rehan` (Sarvam's recommended Bengali male, but a youthful/energetic "influencer" voice). Change the server default with the `TTS_MODEL` / `TTS_SPEAKER` env vars, or pick a voice on the page.
 
 ## How to run
 
