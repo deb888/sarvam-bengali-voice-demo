@@ -13,7 +13,14 @@ import os
 
 from flask import Flask, jsonify, render_template, request, Response
 
-from sarvam import SarvamError, synthesize, transcribe
+from sarvam import (
+    DEFAULT_MODEL,
+    DEFAULT_SPEAKER,
+    VOICES,
+    SarvamError,
+    synthesize,
+    transcribe,
+)
 
 app = Flask(__name__)
 MAX_AUDIO_BYTES = 10 * 1024 * 1024
@@ -31,6 +38,21 @@ def health():
     return jsonify({"status": "ok"})
 
 
+@app.route("/api/voices")
+def api_voices():
+    """Voices the page can offer, with the West Bengal default first."""
+    return jsonify({
+        "language": "bn-IN",
+        "default_model": DEFAULT_MODEL,
+        "default_speaker": DEFAULT_SPEAKER,
+        "voices": [
+            {"model": model, "speaker": speaker, "label": label}
+            for model, speakers in VOICES.items()
+            for speaker, label in speakers
+        ],
+    })
+
+
 @app.route("/")
 def index():
     return render_template("index.html")
@@ -38,9 +60,14 @@ def index():
 
 @app.route("/api/tts", methods=["POST"])
 def api_tts():
-    text = (request.get_json(silent=True) or {}).get("text", "")
+    body = request.get_json(silent=True) or {}
+    text = body.get("text", "")
     try:
-        audio = synthesize(text, _api_key())
+        audio = synthesize(
+            text, _api_key(),
+            speaker=body.get("speaker") or None,
+            model=body.get("model") or None,
+        )
     except (ValueError, SarvamError) as exc:
         return jsonify({"error": str(exc)}), 400
     return Response(audio, mimetype="audio/wav")
@@ -73,7 +100,11 @@ def api_echo():
     try:
         key = _api_key()
         transcript = transcribe(data, f.filename or "audio.wav", key)
-        audio = synthesize(transcript, key)
+        audio = synthesize(
+            transcript, key,
+            speaker=request.form.get("speaker") or None,
+            model=request.form.get("model") or None,
+        )
     except (ValueError, SarvamError) as exc:
         return jsonify({"error": str(exc)}), 400
     return jsonify({

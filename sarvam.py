@@ -13,14 +13,58 @@ import uuid
 
 API_BASE = os.environ.get("SARVAM_API_BASE", "https://api.sarvam.ai")
 LANGUAGE = "bn-IN"
-# West Bengal Bengali: Sarvam has no separate West Bengal dialect setting —
-# bn-IN is the Indian Bengali model. For Bengali, Sarvam's own docs recommend
-# speaker "rehan" (male) / "roopa", "suhani" (female). Configurable via env.
-SPEAKER = os.environ.get("TTS_SPEAKER", "rehan")
+
+# West Bengal Bengali configuration.
+#
+# Sarvam has no separate West Bengal dialect switch — bn-IN is the Indian
+# Bengali model. What changes the sound is the voice:
+#
+# - Bulbul v4 Flash is Sarvam's newer model (recommended for new work) with
+#   Bengali-native personas. Default: "arnab_bn_conversation" — a Bengali
+#   conversational male voice.
+# - Bulbul v3 keeps the named speakers; Sarvam recommends "rehan" (male) and
+#   "roopa"/"suhani" (female) for Bengali. "rehan" is youthful/energetic
+#   (Sarvam calls it an influencer voice), which can sound odd for everyday
+#   Bengali — "soham" is the balanced, natural male alternative.
+#
+# Defaults are overridable with env vars; the web page also lets the user
+# pick any voice below, so he can hear each one and choose.
+DEFAULT_MODEL = os.environ.get("TTS_MODEL", "bulbul:v4-flash")
+DEFAULT_SPEAKER = os.environ.get("TTS_SPEAKER", "arnab_bn_conversation")
+
+# model -> [(speaker id, label shown on the page), ...]
+VOICES = {
+    "bulbul:v4-flash": [
+        ("arnab_bn_conversation", "Arnab — Bengali kothabarta (male)"),
+        ("roopa_bn_conversational", "Roopa — Bengali kothabarta (female)"),
+    ],
+    "bulbul:v3": [
+        ("rehan", "Rehan — Sarvam-er Bengali male (v3)"),
+        ("soham", "Soham — balanced, natural (male, v3)"),
+        ("roopa", "Roopa — gentle (female, v3)"),
+        ("suhani", "Suhani — pleasant (female, v3)"),
+        ("shubh", "Shubh — default (male, v3)"),
+    ],
+}
 
 
 class SarvamError(RuntimeError):
     pass
+
+
+def resolve_voice(speaker=None, model=None):
+    """Return (model, speaker), validating the speaker for that model."""
+    model = model or DEFAULT_MODEL
+    speaker = speaker or DEFAULT_SPEAKER
+    if model not in VOICES:
+        raise ValueError(f"unknown TTS model: {model!r} (use: {', '.join(VOICES)})")
+    valid = [s for s, _ in VOICES[model]]
+    if speaker not in valid:
+        raise ValueError(
+            f"speaker {speaker!r} is not valid for {model} "
+            f"(use one of: {', '.join(valid)})"
+        )
+    return model, speaker
 
 
 def _post_json(path, payload, api_key):
@@ -41,15 +85,16 @@ def _post_json(path, payload, api_key):
         raise SarvamError(f"Sarvam {path} failed ({exc.code}): {detail}") from exc
 
 
-def synthesize(text, api_key):
-    """Bulbul v3 text-to-speech. Returns WAV bytes."""
+def synthesize(text, api_key, speaker=None, model=None):
+    """Bulbul text-to-speech. Returns WAV bytes."""
     if not text or not text.strip():
         raise ValueError("text is empty")
+    model, speaker = resolve_voice(speaker, model)
     data = _post_json("/text-to-speech", {
         "text": text,
         "target_language_code": LANGUAGE,
-        "model": "bulbul:v3",
-        "speaker": SPEAKER,
+        "model": model,
+        "speaker": speaker,
     }, api_key)
     audios = data.get("audios") or []
     if not audios:

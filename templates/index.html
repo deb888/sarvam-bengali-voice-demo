@@ -8,8 +8,9 @@
   body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
   h1 { font-size: 1.4rem; }
   section { border: 1px solid #ccc; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
-  textarea, input[type=file] { width: 100%; box-sizing: border-box; margin: 0.5rem 0; }
+  textarea, input[type=file], select { width: 100%; box-sizing: border-box; margin: 0.5rem 0; }
   textarea { min-height: 70px; font-size: 1rem; }
+  select { font-size: 1rem; padding: 0.4rem; }
   button { padding: 0.5rem 1rem; margin-right: 0.5rem; cursor: pointer; }
   .out { background: #f4f4f4; border-radius: 6px; padding: 0.75rem; margin-top: 0.5rem; white-space: pre-wrap; }
   .err { color: #b00020; }
@@ -18,11 +19,14 @@
 </head>
 <body>
 <h1>🎙️ বাংলা ভয়েস ডেমো — Sarvam AI</h1>
-<p>পশ্চিমবঙ্গের বাংলা (bn-IN) — Saaras v4 (বাংলা শোনা) + Bulbul v3 (বাংলা বলা, কণ্ঠ: rehan)।</p>
+<p>পশ্চিমবঙ্গের বাংলা (bn-IN) — Saaras v4 (বাংলা শোনা) + Bulbul v4 Flash (বাংলা বলা, কণ্ঠ: Arnab — Bengali conversation)।</p>
 
 <section>
   <h2>১. লেখা → কথা (Text to Speech)</h2>
-  <textarea id="ttsText">নমস্কার, আমি ভালো আছি। আপনি কেমন আছেন? এক গ্লাস জল দিন।</textarea><br>
+  <label for="voiceSel">কণ্ঠ (voice):</label>
+  <select id="voiceSel"></select>
+  <p style="margin:0.2rem 0; font-size:0.9rem;">এক একটা কণ্ঠ শুনে দেখুন — যেটা পশ্চিমবঙ্গের মতো শোনায়, সেটাই বেছে নিন।</p>
+  <textarea id="ttsText">নমস্কার, আমি ভালো আছি। তুমি কেমন আছো? এক গ্লাস জল দাও তো।</textarea><br>
   <button onclick="doTTS()">🔊 শুনুন</button>
   <audio id="ttsAudio" controls style="display:none"></audio>
   <div id="ttsErr" class="out err" style="display:none"></div>
@@ -40,7 +44,7 @@
 
 <section>
   <h2>৩. ভয়েস ইকো (বলুন → শুনুন)</h2>
-  <p>বাংলায় বলুন, অ্যাপ প্রথমে লেখাটা দেখাবে, তারপর সেই লেখাটাই Bulbul দিয়ে বলে শোনাবে।</p>
+  <p>বাংলায় বলুন, অ্যাপ প্রথমে লেখাটা দেখাবে, তারপর সেই লেখাটাই উপরে বেছে নেওয়া কণ্ঠে বলে শোনাবে।</p>
   <input type="file" id="echoFile" accept="audio/*">
   <button onclick="doEcho()">🔁 ইকো করুন</button>
   <div id="echoOut" class="out" style="display:none"></div>
@@ -71,9 +75,101 @@
 </section>
 
 <script>
+async function loadVoices() {
+  const sel = document.getElementById('voiceSel');
+  try {
+    const res = await fetch('/api/voices');
+    const data = await res.json();
+    data.voices.forEach(v => {
+      const opt = document.createElement('option');
+      opt.value = v.model + '|' + v.speaker;
+      opt.textContent = v.label;
+      if (v.model === data.default_model && v.speaker === data.default_speaker) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  } catch (e) {
+    const opt = document.createElement('option');
+    opt.value = 'bulbul:v4-flash|arnab_bn_conversation';
+    opt.textContent = 'Arnab — Bengali kothabarta (male)';
+    sel.appendChild(opt);
+  }
+}
+
+function currentVoice() {
+  const parts = document.getElementById('voiceSel').value.split('|');
+  return { model: parts[0], speaker: parts[1] };
+}
+
 async function sayWord(word) {
   document.getElementById('ttsText').value = word;
   await doTTS();
+}
+
+async function doTTS() {
+  const text = document.getElementById('ttsText').value;
+  const err = document.getElementById('ttsErr'); err.style.display = 'none';
+  const audio = document.getElementById('ttsAudio');
+  const voice = currentVoice();
+  const res = await fetch('/api/tts', { method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, model: voice.model, speaker: voice.speaker }) });
+  if (!res.ok) { const j = await res.json(); err.textContent = j.error; err.style.display = 'block'; return; }
+  audio.src = URL.createObjectURL(await res.blob());
+  audio.style.display = 'block'; audio.play();
+}
+
+let mediaRecorder = null, recChunks = [], recordedBlob = null;
+async function toggleRec() {
+  const btn = document.getElementById('recBtn');
+  if (mediaRecorder && mediaRecorder.state === 'recording') {
+    mediaRecorder.stop(); btn.textContent = '⏺️ রেকর্ড করুন'; return;
+  }
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  recChunks = [];
+  mediaRecorder = new MediaRecorder(stream);
+  mediaRecorder.ondataavailable = e => recChunks.push(e.data);
+  mediaRecorder.onstop = () => {
+    recordedBlob = new Blob(recChunks, { type: mediaRecorder.mimeType });
+    stream.getTracks().forEach(t => t.stop());
+    const out = document.getElementById('sttOut');
+    out.textContent = 'রেকর্ড হয়েছে (' + Math.round(recordedBlob.size / 1024) + ' KB)। এবার "📝 লেখা দেখুন" চাপুন।';
+    out.style.display = 'block';
+  };
+  mediaRecorder.start();
+  btn.textContent = '⏹️ থামান';
+}
+
+async function uploadTo(endpoint, file, extra) {
+  const fd = new FormData(); fd.append('audio', file, file.name || 'audio.wav');
+  if (extra) Object.entries(extra).forEach(([k, v]) => fd.append(k, v));
+  const res = await fetch(endpoint, { method: 'POST', body: fd });
+  return { ok: res.ok, body: await res.json() };
+}
+
+async function doSTT() {
+  const err = document.getElementById('sttErr'); err.style.display = 'none';
+  const out = document.getElementById('sttOut');
+  let file = document.getElementById('sttFile').files[0];
+  if (!file && recordedBlob) file = new File([recordedBlob], 'recording.webm', { type: recordedBlob.type });
+  if (!file) { err.textContent = 'আগে একটা অডিও ফাইল দিন বা রেকর্ড করুন।'; err.style.display = 'block'; return; }
+  out.textContent = 'শুনছি…'; out.style.display = 'block';
+  const r = await uploadTo('/api/stt', file);
+  if (!r.ok) { err.textContent = r.body.error; err.style.display = 'block'; out.style.display = 'none'; return; }
+  out.textContent = r.body.transcript;
+}
+
+async function doEcho() {
+  const err = document.getElementById('echoErr'); err.style.display = 'none';
+  const out = document.getElementById('echoOut'); const audio = document.getElementById('echoAudio');
+  const file = document.getElementById('echoFile').files[0];
+  if (!file) { err.textContent = 'আগে একটা অডিও ফাইল দিন।'; err.style.display = 'block'; return; }
+  out.textContent = 'শুনছি…'; out.style.display = 'block';
+  const voice = currentVoice();
+  const r = await uploadTo('/api/echo', file, { model: voice.model, speaker: voice.speaker });
+  if (!r.ok) { err.textContent = r.body.error; err.style.display = 'block'; out.style.display = 'none'; return; }
+  out.textContent = 'আপনি বললেন: ' + r.body.transcript;
+  audio.src = 'data:audio/wav;base64,' + r.body.audio_base64;
+  audio.style.display = 'block'; audio.play();
 }
 
 let testRecorder = null, testChunks = [], testBlob = null;
@@ -103,75 +199,15 @@ async function doTestEcho() {
   if (!testBlob) { err.textContent = 'আগে রেকর্ড করুন।'; err.style.display = 'block'; return; }
   const file = new File([testBlob], 'test.webm', { type: testBlob.type });
   out.textContent = 'শুনছি…'; out.style.display = 'block';
-  const r = await uploadTo('/api/echo', file);
+  const voice = currentVoice();
+  const r = await uploadTo('/api/echo', file, { model: voice.model, speaker: voice.speaker });
   if (!r.ok) { err.textContent = r.body.error; err.style.display = 'block'; out.style.display = 'none'; return; }
   out.textContent = 'আপনি বললেন: ' + r.body.transcript;
   audio.src = 'data:audio/wav;base64,' + r.body.audio_base64;
   audio.style.display = 'block'; audio.play();
 }
-</script>
-  const text = document.getElementById('ttsText').value;
-  const err = document.getElementById('ttsErr'); err.style.display = 'none';
-  const audio = document.getElementById('ttsAudio');
-  const res = await fetch('/api/tts', { method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text }) });
-  if (!res.ok) { const j = await res.json(); err.textContent = j.error; err.style.display = 'block'; return; }
-  audio.src = URL.createObjectURL(await res.blob());
-  audio.style.display = 'block'; audio.play();
-}
 
-let mediaRecorder = null, recChunks = [], recordedBlob = null;
-async function toggleRec() {
-  const btn = document.getElementById('recBtn');
-  if (mediaRecorder && mediaRecorder.state === 'recording') {
-    mediaRecorder.stop(); btn.textContent = '⏺️ রেকর্ড করুন'; return;
-  }
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  recChunks = [];
-  mediaRecorder = new MediaRecorder(stream);
-  mediaRecorder.ondataavailable = e => recChunks.push(e.data);
-  mediaRecorder.onstop = () => {
-    recordedBlob = new Blob(recChunks, { type: mediaRecorder.mimeType });
-    stream.getTracks().forEach(t => t.stop());
-    const out = document.getElementById('sttOut');
-    out.textContent = 'রেকর্ড হয়েছে (' + Math.round(recordedBlob.size / 1024) + ' KB)। এবার "📝 লেখা দেখুন" চাপুন।';
-    out.style.display = 'block';
-  };
-  mediaRecorder.start();
-  btn.textContent = '⏹️ থামান';
-}
-
-async function uploadTo(endpoint, file) {
-  const fd = new FormData(); fd.append('audio', file, file.name || 'audio.wav');
-  const res = await fetch(endpoint, { method: 'POST', body: fd });
-  return { ok: res.ok, body: await res.json() };
-}
-
-async function doSTT() {
-  const err = document.getElementById('sttErr'); err.style.display = 'none';
-  const out = document.getElementById('sttOut');
-  let file = document.getElementById('sttFile').files[0];
-  if (!file && recordedBlob) file = new File([recordedBlob], 'recording.webm', { type: recordedBlob.type });
-  if (!file) { err.textContent = 'আগে একটা অডিও ফাইল দিন বা রেকর্ড করুন।'; err.style.display = 'block'; return; }
-  out.textContent = 'শুনছি…'; out.style.display = 'block';
-  const r = await uploadTo('/api/stt', file);
-  if (!r.ok) { err.textContent = r.body.error; err.style.display = 'block'; out.style.display = 'none'; return; }
-  out.textContent = r.body.transcript;
-}
-
-async function doEcho() {
-  const err = document.getElementById('echoErr'); err.style.display = 'none';
-  const out = document.getElementById('echoOut'); const audio = document.getElementById('echoAudio');
-  const file = document.getElementById('echoFile').files[0];
-  if (!file) { err.textContent = 'আগে একটা অডিও ফাইল দিন।'; err.style.display = 'block'; return; }
-  out.textContent = 'শুনছি…'; out.style.display = 'block';
-  const r = await uploadTo('/api/echo', file);
-  if (!r.ok) { err.textContent = r.body.error; err.style.display = 'block'; out.style.display = 'none'; return; }
-  out.textContent = 'আপনি বললেন: ' + r.body.transcript;
-  audio.src = 'data:audio/wav;base64,' + r.body.audio_base64;
-  audio.style.display = 'block'; audio.play();
-}
+loadVoices();
 </script>
 </body>
 </html>

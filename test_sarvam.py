@@ -35,8 +35,35 @@ def test_synthesize_returns_wav_bytes():
     assert req.get_header("Api-subscription-key") == "dummy-key"
     body = json.loads(req.data.decode("utf-8"))
     assert body["target_language_code"] == "bn-IN"
+    assert body["model"] == "bulbul:v4-flash"
+    assert body["speaker"] == "arnab_bn_conversation"  # Bengali-native v4 voice
+
+
+def test_synthesize_explicit_v3_speaker():
+    wav = b"RIFFfake-wav-bytes"
+    payload = {"request_id": "x", "audios": [base64.b64encode(wav).decode()]}
+    with patch("sarvam.urllib.request.urlopen", return_value=FakeResponse(payload)) as m:
+        out = sarvam.synthesize("নমস্কার", "dummy-key", speaker="rehan", model="bulbul:v3")
+    assert out == wav
+    body = json.loads(m.call_args[0][0].data.decode("utf-8"))
     assert body["model"] == "bulbul:v3"
-    assert body["speaker"] == "rehan"  # Sarvam's recommended male voice for Bengali
+    assert body["speaker"] == "rehan"
+
+
+def test_synthesize_wrong_model_speaker_raises():
+    # v4 persona IDs are rejected on v3, and vice versa.
+    with pytest.raises(ValueError):
+        sarvam.synthesize("নমস্কার", "dummy-key", speaker="arnab_bn_conversation", model="bulbul:v3")
+    with pytest.raises(ValueError):
+        sarvam.synthesize("নমস্কার", "dummy-key", speaker="rehan", model="bulbul:v4-flash")
+    with pytest.raises(ValueError):
+        sarvam.synthesize("নমস্কার", "dummy-key", speaker="nope", model="bulbul:v3")
+
+
+def test_voices_cover_both_models():
+    assert "arnab_bn_conversation" in [s for s, _ in sarvam.VOICES["bulbul:v4-flash"]]
+    assert "roopa_bn_conversational" in [s for s, _ in sarvam.VOICES["bulbul:v4-flash"]]
+    assert "rehan" in [s for s, _ in sarvam.VOICES["bulbul:v3"]]
 
 
 def test_synthesize_empty_text_raises():
